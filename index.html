@@ -14,394 +14,713 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-/* VOICE   quiet, private, unhurried
-   IDEA    one continuous notebook page, patched like a Pd canvas
-   PICTURE the writing itself; the composer is a Pd object box with inlet and outlet
-   COLOUR  two greys only, swapped by a Pd toggle
-   TYPE    Inter for the writing, SF Mono for times and labels */
-:root{--bg:#141414;--ink:#ebebeb;--faint:rgba(235,235,235,.36);--hair:rgba(235,235,235,.14);color-scheme:dark}
-:root[data-mode=light]{--bg:#ebebeb;--ink:#141414;--faint:rgba(20,20,20,.4);--hair:rgba(20,20,20,.15);color-scheme:light}
+/* Kj: the journal.
+   Two greys only, swapped by a Pd toggle. Inter for writing, SF Mono for times, labels and controls.
+   Gaps, measured text to text: 7.5 time to entry, 15 date to time, 30 between entries, 60 between days. */
+:root{--bg:#141414;--ink:#ebebeb;--soft:rgba(235,235,235,.72);--faint:rgba(235,235,235,.42);--hair:rgba(235,235,235,.14);--mark:rgba(235,235,235,.2);--flash:rgba(235,235,235,.08);color-scheme:dark}
+:root[data-mode=light]{--bg:#ebebeb;--ink:#141414;--soft:rgba(20,20,20,.72);--faint:rgba(20,20,20,.48);--hair:rgba(20,20,20,.15);--mark:rgba(20,20,20,.16);--flash:rgba(20,20,20,.06);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.7 Inter,-apple-system,'Helvetica Neue',sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s}
 .mono{font-family:ui-monospace,'SF Mono',SFMono-Regular,Menlo,'DejaVu Sans Mono',monospace;font-size:11px;line-height:1.2;letter-spacing:.03em}
-main{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 76px) max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 96px) max(24px,env(safe-area-inset-left))}
-.bar{position:fixed;top:0;right:0;z-index:2;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 12px) max(12px,env(safe-area-inset-right)) 0 0}
-#status{color:var(--faint)}
-.tgl{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
-.tgl span{width:17px;height:17px;border:1px solid currentColor;position:relative;overflow:hidden}
-.tgl[aria-pressed=true] span::before,.tgl[aria-pressed=true] span::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:1px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
-.tgl[aria-pressed=true] span::after{transform:translate(-50%,-50%) rotate(-45deg)}
-.tgl:focus-visible,.link:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
-.day{padding-bottom:40px}
-#past .day{border-top:1px solid var(--hair);padding-top:38px}
-.date{font-family:inherit;font-weight:500;font-size:inherit;line-height:1.2;margin:0 0 16px}
-.entry{margin:0 0 24px}
-.row{display:flex;justify-content:space-between;align-items:center;min-height:16px;margin:0 0 7px}
-.time{color:var(--faint);transition:color .2s}
-.entry:focus-within .time{color:var(--ink)}
-textarea{display:block;width:100%;border:0;outline:0;resize:none;background:transparent;color:inherit;font:inherit;padding:0;margin:0;overflow:hidden;field-sizing:content;min-height:1.7em;caret-color:var(--ink)}
-textarea::placeholder,input::placeholder{color:var(--faint);font-style:italic}
-.box{position:relative;border:1px solid var(--hair);padding:14px 16px 16px;transition:border-color .2s}
-.box:focus-within{border-color:var(--faint)}
+main{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 60px) max(24px,env(safe-area-inset-left))}
+body.find main{padding-bottom:calc(env(safe-area-inset-bottom) + 130px)}
+button{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+input,textarea{display:block;width:100%;border:0;outline:0;resize:none;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;padding:0;margin:0;border-radius:0;caret-color:var(--ink);-webkit-appearance:none;appearance:none}
+textarea{overflow:hidden;field-sizing:content;min-height:1.7em;white-space:pre-wrap;overflow-wrap:break-word}
+input:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:0}
+::placeholder{color:var(--faint);font-style:italic;opacity:1}
+.mono::placeholder{font-style:normal}
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:flex-end;height:44px;color:var(--faint);margin-right:-13px}
+#status{margin-right:auto}
+.bar button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink)}
+.bar i{display:block;width:17px;height:17px;border:1px solid currentColor;position:relative;overflow:hidden}
+#view i{border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+#view[data-v=m] i{background:transparent}#view[data-v=w] i{background:currentColor}
+.x[aria-pressed=true]>i::before,.x[aria-pressed=true]>i::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:1px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+.x[aria-pressed=true]>i::after{transform:translate(-50%,-50%) rotate(-45deg)}
+/* sections on the text box */
+#row{display:flex;margin-top:12px}
+#row button{flex:1;height:38px;border:1px solid var(--faint);margin-left:-1px;color:var(--faint)}
+#row button:first-child{margin-left:0}
+#row [aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.box{position:relative;border:1px solid var(--faint);padding:14px 16px 16px;transition:border-color .2s}
+#row+.box{margin-top:-1px}#row[hidden]+.box{margin-top:12px}
+.box:focus-within{border-color:var(--soft)}
 .box::before,.box::after{content:"";position:absolute;left:-1px;width:12px;height:3px;background:var(--faint)}
 .box::before{top:-1px}.box::after{bottom:-1px}
-.link{background:none;border:0;padding:6px 0;margin:0;color:var(--faint);cursor:pointer;min-height:28px}
-.link:hover,.link[aria-expanded=true]{color:var(--ink)}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 22px;border-top:1px solid var(--hair);padding-top:18px;color:var(--faint)}
-.foot .right{display:flex;gap:22px;margin-left:auto}
-.panel{border-top:1px solid var(--hair);padding:30px 0 34px}
-.panel .entry:last-child{margin-bottom:0}
-.field{display:block;margin:0 0 14px}
-.field .mono{display:block;color:var(--faint);margin:0 0 4px}
-.field input{display:block;width:100%;border:0;border-bottom:1px solid var(--hair);border-radius:0;outline:0;background:transparent;color:inherit;font:inherit;padding:2px 0 4px;margin:0;caret-color:var(--ink);-webkit-appearance:none;appearance:none}
-.field input:focus{border-bottom-color:var(--faint)}
-.acts{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}
-.note{color:var(--faint);margin:2px 0 0;line-height:1.6}
-@media(max-width:600px){body{font-size:16px}main{padding-top:calc(env(safe-area-inset-top) + 64px)}.hint{display:none}}
-@media(prefers-reduced-motion:reduce){body,.time,.box{transition:none}}
+#new{padding-right:36px}
+#send{position:absolute;right:3px;bottom:7px;width:44px;height:44px;display:grid;place-items:center}
+#send:focus-visible{outline-offset:-8px}
+#attr{display:grid;grid-template-columns:auto 1fr 1fr;align-items:baseline;gap:0 14px;border-top:1px solid var(--hair);margin-top:12px;padding:11px 36px 0 0;color:var(--faint)}
+#attr input{font-size:12px;color:var(--ink)}
+#crow{display:flex;justify-content:space-between;align-items:center;min-height:28px;margin-top:8px;color:var(--faint)}
+#crow span.k{display:flex;gap:14px}
+#crow .x{display:flex;align-items:center;gap:7px;min-height:28px}
+#crow .x i{width:11px;height:11px;border:1px solid currentColor;position:relative;overflow:hidden}
+#crow .x[aria-pressed=true]{color:var(--ink)}
+.dp{position:relative;display:inline-block;color:var(--faint);cursor:pointer;padding:6px 0;white-space:nowrap}
+.dp.set{color:var(--ink)}
+.dp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.dp:focus-within{outline:1px solid var(--ink);outline-offset:2px}
+#list{margin-top:30px}
+/* entries */
+.day,.grp{border-top:1px solid var(--hair);padding:29px 0 0}
+.day:first-child{border-top:0;padding-top:0}
+h2,.gh{font:500 16px/1.2 Inter,sans-serif;margin:0 0 15px;outline:0;overflow-wrap:break-word}
+.gh.mono{font:400 11px/1.2 ui-monospace,'SF Mono',SFMono-Regular,Menlo,'DejaVu Sans Mono',monospace;color:var(--faint)}
+.e{margin:0 0 30px}
+.ln{border-top:1px solid var(--hair);padding:14px 0 15px}
+.r{display:flex;justify-content:space-between;align-items:center;min-height:28px;color:var(--faint);gap:16px;margin:-7.5px 0 0}
+.right{display:flex;align-items:center;gap:16px;margin-left:auto}
+.e:focus-within .l,.ln:focus-within .l{color:var(--ink)}
+.r:has(.to)>.l,.meta:has(.to)>.by{display:none}.r:has(.to) .right,.meta:has(.to) .right{flex:1;justify-content:space-between}
+.ed{position:relative}.ed textarea{position:relative;z-index:1}
+.hl{position:absolute;inset:0;white-space:pre-wrap;overflow-wrap:break-word;color:transparent;pointer-events:none;user-select:none}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.pin{width:28px;height:28px;display:grid;place-items:center;margin-right:-7.5px}
+.pin i{display:block;width:13px;height:13px;border:1px solid currentColor;position:relative;overflow:hidden}
+.pin[aria-pressed=true],.pin:hover{color:var(--ink)}
+.mv{min-height:28px;color:var(--ink)}
+.to{display:flex;align-items:center;gap:16px}
+.to button,.gone button{min-height:28px;color:var(--ink)}
+.gone{display:flex;gap:16px;align-items:center;min-height:44px;color:var(--faint)}
+.gone button,.to button{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:var(--faint)}
+/* to-do */
+.td{display:grid;grid-template-columns:31px 1fr;margin:0 0 15px}
+.tick{width:44px;height:44px;margin:-8px 0 -8.8px -13.5px;display:grid;place-items:center;color:var(--ink)}
+.tick i{display:block;width:17px;height:17px;border:1px solid currentColor;position:relative;overflow:hidden}
+.td.fin .tx,.td.fin .tick{color:var(--faint)}.td.fin .tx:focus{color:var(--ink)}
+.td .right{justify-content:flex-start;margin:0}
+.dh{display:flex;align-items:center;gap:16px;border-top:1px solid var(--hair);min-height:44px;margin:15px 0 7.5px;color:var(--faint)}
+.dh:first-child{margin-top:0}.dh span{margin-right:auto}.dh button{min-height:44px;color:var(--ink)}
+.dh .undo{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:var(--faint)}
+/* timeline */
+.ev{display:grid;grid-template-columns:96px 15px 1fr;column-gap:12px}
+.ev .dp{justify-self:end;align-self:start;padding:8px 0 4px}
+.ev .dp.same{opacity:0}.ev:focus-within .dp.same,.ev .dp.same:hover{opacity:1}
+.rail{position:relative}.rail::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:1px;background:var(--faint)}
+.ev:first-child .rail::before{top:14px}.ev:last-child .rail::before{bottom:auto;height:14px}.ev:only-child .rail::before{display:none}
+.dot{position:absolute;left:-6px;top:0;width:27px;height:28px;display:grid;place-items:center;color:var(--ink)}
+.dot i{width:9px;height:9px;border-radius:50%;border:1px solid currentColor;background:var(--bg)}
+.dot[aria-pressed=true] i{background:currentColor}
+.ev .b{padding-bottom:20px}.ev .right{justify-content:flex-start;margin:0}
+/* words */
+.w{display:flex;align-items:baseline;gap:16px}
+.w .word{flex:1;min-width:0;font-weight:600}.w .type{flex:0 0 11ch;width:11ch;text-align:right;color:var(--faint)}.w .type:focus{color:var(--ink)}
+.w .right{margin:-6px 0}
+.def{font-size:14px;line-height:1.55;color:var(--soft);margin-top:3px;min-height:1.55em}
+.fl{transition:background-color .6s}.fl.flash{background:var(--flash)}
+/* quotes */
+.q{position:relative;margin:0 0 30px}
+.qt{position:relative;white-space:pre-wrap;overflow-wrap:break-word}
+.om{position:absolute;right:100%;margin-right:.08em;user-select:none}.cm{user-select:none}
+.qx,.au,.src{outline:0}
+.meta{display:flex;align-items:center;gap:16px;min-height:28px;margin-bottom:-7.5px;color:var(--faint)}
+.by{flex:1;line-height:1.5;overflow-wrap:break-word;padding:5px 0}.by:focus-within{color:var(--ink)}
+.q:not(.showau) .au,.q:not(.showau) .sep,.q.noa:not(:focus-within) .au,.q.nos:not(:focus-within) .src,.q.noa:not(:focus-within) .sep,.q.nos:not(:focus-within) .sep,.q.showau.noa.nos:not(:focus-within) .dash,.q:not(.showau).nos:not(:focus-within) .dash{display:none}
+.q.noa .au::before,.q.nos .src::before{content:attr(data-ph);color:var(--faint)}
+.empty{color:var(--faint);margin:0 0 30px}
+/* foot, sync, search */
+.foot{display:flex;justify-content:flex-end;gap:22px;border-top:1px solid var(--hair);padding-top:10px;color:var(--faint)}
+.foot button,.acts button{min-height:44px;color:var(--faint)}.foot button:hover,.acts button:hover,.foot [aria-expanded=true]{color:var(--ink)}
+#panel{border-top:1px solid var(--hair);padding:29px 0 30px;color:var(--faint)}
+#panel .box{margin:0 0 30px}#panel .lab{margin:0 0 7.5px}#panel textarea,#panel input{color:var(--ink)}
+#panel .fd{display:block;margin:0 0 15px}#token{border-bottom:1px solid var(--hair);padding:4px 0;font-size:16px}
+.rp{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;min-height:30px}
+.rp input{font-size:12px}.rp .s{text-align:right}
+#msg{line-height:1.6;margin:7.5px 0 0}.acts{display:flex;gap:22px}
+#find{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--hair);padding:12px max(24px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(24px,env(safe-area-inset-left));z-index:4}
+#find .box{max-width:632px;margin:0 auto;padding:10px 16px 11px;display:flex;align-items:center;gap:16px}
+#count{color:var(--faint);white-space:nowrap;flex:none}
+@media(max-width:600px){.ev{grid-template-columns:84px 15px 1fr;column-gap:10px}#attr{grid-template-columns:auto 1fr;gap:8px 12px}#cs{grid-column:2}#attr input,.rp input,#imp{font-size:16px}.rp{grid-template-columns:66px 1fr auto;min-height:36px}}
+@media(prefers-reduced-motion:reduce){body,.box,.fl{transition:none}}
 </style>
 </head>
 <body>
-<div class="bar">
-  <span id="status" class="mono" aria-live="polite"></span>
-  <button id="tgl" class="tgl" aria-label="Dark mode" aria-pressed="true" title="Toggle light and dark"><span></span></button>
-</div>
 <main>
-  <section class="day" id="today">
-    <h2 class="date" id="todayDate"></h2>
-    <div id="todayList"></div>
-    <div class="entry">
-      <div class="row"><span id="compTime" class="time mono">now</span><button id="newBtn" class="link mono" hidden>new entry</button></div>
-      <div class="box"><textarea id="composer" rows="1" placeholder="Write here" aria-label="New journal entry" spellcheck="true"></textarea></div>
-    </div>
-  </section>
-  <div id="past"></div>
-  <section id="panel" class="panel" hidden aria-label="Sync">
-    <div class="entry">
-      <div class="row"><span class="time mono">sync</span><span id="syncState" class="time mono"></span></div>
-      <div class="box">
-        <div id="setup">
-          <label class="field"><span class="mono">private repository</span><input id="repo" placeholder="username/kj-data" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-          <label class="field"><span class="mono">access token</span><input id="token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-        </div>
-        <div class="acts">
-          <button id="connectBtn" class="link mono">connect</button>
-          <button id="syncBtn" class="link mono" hidden>sync now</button>
-          <button id="disconnectBtn" class="link mono" hidden>disconnect this device</button>
-        </div>
-        <p id="syncMsg" class="note mono"></p>
-      </div>
-    </div>
-    <div class="entry">
-      <div class="row"><span class="time mono">import</span></div>
-      <div class="box">
-        <textarea id="importText" rows="3" placeholder="Paste text from “copy all as text” in the old journal" aria-label="Text to import" spellcheck="false"></textarea>
-        <div class="acts"><button id="importBtn" class="link mono">import</button></div>
-      </div>
-    </div>
-  </section>
-  <div class="foot mono">
-    <span class="hint">cmd + enter starts a new entry</span>
-    <span class="right">
-      <button id="syncLink" class="link mono" aria-expanded="false" aria-controls="panel">sync</button>
-      <button id="copyBtn" class="link mono">copy all as text</button>
-    </span>
+  <div class="bar">
+    <span id="status" class="mono" aria-live="polite"></span>
+    <button id="view" hidden><i></i></button>
+    <button id="mode" class="x" aria-label="Dark mode" title="Toggle light and dark"><i></i></button>
   </div>
+  <div id="row" class="mono" role="tablist" aria-label="Sections"></div>
+  <div class="box">
+    <textarea id="new" rows="1" placeholder="..." aria-label="New entry"></textarea>
+    <div id="attr" class="mono" hidden><span>—</span>
+      <input id="ca" class="mono" placeholder="author" aria-label="Author" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">
+      <input id="cs" class="mono" placeholder="source" aria-label="Source" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    </div>
+    <button id="send" aria-label="Add" title="Add (cmd + enter)" hidden><svg width="21" height="21" viewBox="0 0 21 21" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="20" height="20"/><path d="M10.5 16V5.5M6 10l4.5-4.5L15 10"/></svg></button>
+  </div>
+  <div id="crow" class="mono" hidden>
+    <label class="dp" id="cdw" title="Change the date"><span id="cd"></span><input id="cdi" type="date" aria-label="Date of the new event"></label>
+    <span class="k"><button class="x" data-k="m">me<i></i></button><button class="x" data-k="w">world<i></i></button></span>
+  </div>
+  <div id="list"></div>
+  <section id="panel" class="mono" hidden aria-label="Sync and import">
+    <p class="lab">sync</p>
+    <div class="box">
+      <label class="fd" id="tokenF">access token<input id="token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <div id="repos"></div>
+      <div class="acts"><button id="connectB">connect</button><button id="syncNow" hidden>sync now</button><button id="offB" hidden>disconnect this device</button></div>
+      <p id="msg" aria-live="polite"></p>
+    </div>
+    <p class="lab" id="impL"></p>
+    <div class="box"><textarea id="imp" rows="2" placeholder="Paste text from “copy all as text”" aria-label="Text to import" spellcheck="false"></textarea><div class="acts"><button id="impB">import</button></div></div>
+  </section>
+  <div class="foot mono"><button id="syncB" aria-expanded="false" aria-controls="panel">sync</button><button id="copyB">copy all as text</button></div>
 </main>
+<div id="find" hidden><div class="box"><input id="s" placeholder="search" aria-label="Search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><span id="count" class="mono" aria-live="polite"></span></div></div>
 <script>
 {
-const $=s=>document.querySelector(s);
-const W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const pad=n=>String(n).padStart(2,'0');
-const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const fmtDay=k=>{const[y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-1,d);return `${W[dt.getDay()]} ${d} ${M[m-1]} ${String(y).slice(2)}`};
+/* ---------- small helpers ---------- */
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const DN='Sun Mon Tue Wed Thu Fri Sat'.split(' '),MN='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const isDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())},today=()=>dayOf(Date.now());
+const parseDay=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtDay=s=>{const d=parseDay(s);return DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]+' '+String(d.getFullYear()).slice(2)};
 const fmtTime=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-const LS={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DAY=/^\d{4}-\d{2}-\d{2}$/;
-
-const statusEl=$('#status'),tgl=$('#tgl'),comp=$('#composer'),compTime=$('#compTime'),newBtn=$('#newBtn');
-const todayDate=$('#todayDate'),todayList=$('#todayList'),past=$('#past');
-const setStatus=t=>{statusEl.textContent=t};
+const fmtStamp=t=>{const d=new Date(t);return fmtTime(t)+' '+pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)};
+/* every K app shares one github.io address and so one localStorage: every key of this app starts with PRE */
+const LS={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const one=s=>String(s||'').replace(/\s+/g,' ').trim(),str=v=>String(v==null?'':v),num=(v,f)=>typeof v==='number'?v:f;
+const el=(tag,c,...x)=>{const e=document.createElement(tag);if(c)e.className=c;e.append(...x);return e};
+const btn=(c,label,f)=>{const b=el('button',c,label);b.type='button';b.onclick=f;return b};
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fits=window.CSS&&CSS.supports&&CSS.supports('field-sizing','content');
-const autosize=t=>{if(fits)return;t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+const autosize=t=>{if(fits||t.tagName!=='TEXTAREA')return;t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+const sizeAll=()=>{if(!fits)document.querySelectorAll('textarea').forEach(autosize)};
+const setStatus=t=>{$('status').textContent=t};
 
-/* ---------- local state ---------- */
-const clean=(id,v)=>{
-  if(!v||typeof v.ts!=='number')return null;
-  const day=typeof v.day==='string'&&DAY.test(v.day)?v.day:dayKey(v.ts);
-  return {id,day,ts:v.ts,text:String(v.text==null?'':v.text),u:typeof v.u==='number'?v.u:v.ts};
-};
-let entries=new Map();
-for(const [k,v] of Object.entries(LS.get('j.entries',{}))){const e=clean(k,v);if(e)entries.set(k,e)}
-let dead=LS.get('j.dead',{})||{};
-let mode=LS.get('j.mode','dark'),modeU=LS.get('j.modeU',0);
-let cfg=LS.get('j.sync',null);
-let dirty=LS.get('j.dirty',false);
-let composerId=null,lastDay=dayKey(Date.now()),hiddenAt=0,structKey='';
-const nodes=new Map();
+/* ---------- which app this is ---------- */
+const APP={pre:'j.',tabs:['journal'],mode:'journal'},PRE=APP.pre,ONE=APP.tabs.length===1;
+
+/* ---------- every section, with one file format shared by K and the single apps ----------
+   journal {day,ts,text,u} · notes {ts,text,u,pin?} · timeline {d,ts,k,text,u} · to-do {text,ts,u,o?,done?} · words {w,t,d,u,p?} · quotes {q,a,s,ts,u,pin?} */
+const SEC=[
+ {key:'journal',name:'journal',one:'entry',many:'entries',id:'e',file:'journal.json',coll:'entries',repo:'kj-data',old:'j.entries',oldDead:'j.dead',main:'text',
+  clean:v=>typeof v.ts!=='number'?null:{day:isDay(v.day)?v.day:dayOf(v.ts),ts:v.ts,text:str(v.text),u:num(v.u,v.ts)}},
+ {key:'notes',name:'notes',one:'note',many:'notes',id:'n',file:'notes.json',coll:'notes',repo:'kn-data',old:'n.notes',oldDead:'n.dead',main:'text',
+  clean:v=>typeof v.ts!=='number'?null:{ts:v.ts,text:str(v.text),u:num(v.u,v.ts),...(v.pin===true?{pin:true}:{})}},
+ {key:'todo',name:'to-do',one:'to-do',many:'to-dos',id:'d',file:'todo.json',coll:'todos',repo:'kd-data',main:'text',
+  clean:v=>typeof v.ts!=='number'?null:{text:str(v.text),ts:v.ts,u:num(v.u,v.ts),...(typeof v.o==='number'?{o:v.o}:{}),...(typeof v.done==='number'?{done:v.done}:{})}},
+ {key:'timeline',name:'timeline',one:'event',many:'events',id:'t',file:'timeline.json',coll:'events',repo:'kt-data',old:'t.events',oldDead:'t.dead',main:'text',
+  clean:v=>typeof v.ts!=='number'?null:{d:isDay(v.d)?v.d:dayOf(v.ts),ts:v.ts,k:v.k==='w'?'w':'m',text:str(v.text),u:num(v.u,v.ts)}},
+ {key:'words',name:'words',one:'word',many:'words',id:'g',file:'glossary.json',coll:'words',repo:'kg-data',old:'g.words',oldDead:'g.dead',main:'w',
+  clean:v=>typeof v.w!=='string'?null:{w:v.w,t:str(v.t),d:str(v.d),u:num(v.u,0),...(v.p===true?{p:true}:{})}},
+ {key:'quotes',name:'quotes',one:'quote',many:'quotes',id:'q',file:'quotes.json',coll:'quotes',repo:'kq-data',old:'q.quotes',oldDead:'q.dead',main:'q',
+  clean:v=>typeof v.q!=='string'?null:{q:v.q,a:str(v.a),s:str(v.s),ts:num(v.ts,0),u:num(v.u,num(v.ts,0)),...(v.pin===true?{pin:true}:{})}}
+];
+const [J,N,TD,T,G,Q]=[0,1,2,3,4,5],at=k=>SEC.findIndex(s=>s.key===k);
+const TABS=APP.tabs.map(at),MODE=at(APP.mode);
+const cleanAll=(i,o)=>{const m={};for(const[k,v]of Object.entries(o||{})){const e=v&&typeof v==='object'?SEC[i].clean(v):null;if(e)m[k]=e}return m};
+const cleanDead=o=>{const d={};for(const[k,t]of Object.entries(o||{}))if(typeof t==='number')d[k]=t;return d};
+const KEY=s=>ONE?PRE+'state':PRE+s.key;
+const st=SEC.map((s,i)=>{
+  let v=ONE&&i!==TABS[0]?null:LS.get(KEY(s),null);
+  /* first run of this version: pick up what the earlier version, or the separate app, left on this device */
+  if(!v&&s.old&&TABS.includes(i)){const own=ONE?null:LS.get(s.old[0]+'.state',null);v={items:own?own.items:LS.get(s.old,{}),dead:own?own.dead:LS.get(s.oldDead,{}),dirty:true};if(ONE){v.mode=LS.get(PRE+'mode','dark');v.modeU=LS.get(PRE+'modeU',0)}}
+  if(!v&&i===TD&&!ONE){const j=LS.get(PRE+'journal',null);v={mode:j&&j.mode,modeU:j&&j.modeU,dirty:true}}
+  v=v||{};
+  return {items:new Map(Object.entries(cleanAll(i,v.items))),dead:cleanDead(v.dead),mode:v.mode==='light'?'light':'dark',modeU:+v.modeU||0,dirty:!!v.dirty,busy:false,again:false,t:null,note:''};
+});
+/* sync settings: {token,user,repos:{key:'user/repo'},on:{key:true}}; a single app keeps the {repo,token} it always had */
+let cfg=LS.get(PRE+'sync',null);
+if(cfg&&ONE)cfg=cfg.repo?{token:cfg.token,user:cfg.repo.split('/')[0],repos:{[APP.tabs[0]]:cfg.repo},on:{[APP.tabs[0]]:true}}:null;
+if(cfg&&Array.isArray(cfg.repos)){const was=['journal','notes','timeline','words','quotes'],c={token:cfg.token,user:cfg.user,repos:{},on:{}};was.forEach((k,i)=>{if(cfg.on[i]){c.repos[k]=cfg.repos[i];c.on[k]=true}});cfg=c}
+const saveCfg=()=>LS.set(PRE+'sync',ONE&&cfg?{repo:cfg.repos[APP.tabs[0]],token:cfg.token}:cfg);
+const isOn=i=>!!(cfg&&cfg.on[SEC[i].key]);
+/* text not added yet, by section, and the author and source of an unadded quote */
+let drafts=LS.get(PRE+'box',null),oldDraft='';
+if(!drafts){drafts={};const d=LS.get(PRE+'drafts',null),q=LS.get(PRE+'draft',null);
+  if(!ONE&&Array.isArray(d)){oldDraft=str(d[0]).trim();['notes','timeline','words','quotes','ca','cs'].forEach((k,n)=>drafts[k]=str(d[n+1]))}
+  if(ONE&&Array.isArray(q))[drafts.quotes,drafts.ca,drafts.cs]=q.map(str)}
+let sec=at(LS.get(PRE+'tab',null)||(ONE?APP.tabs[0]:['notes','notes','timeline','words','quotes'][LS.get(PRE+'sec',0)]));if(!TABS.includes(sec))sec=TABS[0];
+/* the journal left K for Kj. Anything written in K's journal that never reached GitHub is still sent there, then this copy goes */
+let LIVE=[...TABS];
+if(!ONE&&LS.get(PRE+'journal',null)||oldDraft){
+  if(oldDraft){const ts=Date.now();st[J].items.set('e'+ts.toString(36)+'k',{day:dayOf(ts),ts,text:oldDraft,u:ts});st[J].dirty=true}
+  if(st[J].dirty)LIVE.push(J);else LS.del(PRE+'journal');
+}
+const dropJournal=()=>{if(ONE||st[J].dirty||!LIVE.includes(J))return;LIVE=[...TABS];LS.del(PRE+'journal')};
+let compDay=null,compKind=LS.get(PRE+'kind','m')==='w'?'w':'m',view=LS.get(PRE+'view','all');if(view!=='m'&&view!=='w')view='all';
+let act=null,open=false,ghost=null,pend=false,terms=[];
+
 let cacheT=null;
-const cacheNow=()=>{clearTimeout(cacheT);cacheT=null;
-  LS.set('j.entries',Object.fromEntries([...entries].map(([k,e])=>[k,{day:e.day,ts:e.ts,text:e.text,u:e.u}])));
-  LS.set('j.dead',dead);LS.set('j.mode',mode);LS.set('j.modeU',modeU);LS.set('j.dirty',dirty)};
+function cacheNow(){
+  clearTimeout(cacheT);cacheT=null;keepDraft();
+  let ok=true;
+  LIVE.forEach(i=>{const s=st[i];if(!s.touched)return;if(LS.set(KEY(SEC[i]),{items:Object.fromEntries(s.items),dead:s.dead,mode:s.mode,modeU:s.modeU,dirty:s.dirty}))s.touched=false;else ok=false});
+  LS.set(PRE+'box',drafts);LS.set(PRE+'tab',SEC[sec].key);LS.del(PRE+'drafts');LS.del(PRE+'sec');
+  if(!ok)setStatus('this device is full, not saved');
+}
 const cacheSoon=()=>{if(!cacheT)cacheT=setTimeout(cacheNow,400)};
-const changed=()=>{dirty=true;cacheSoon();schedulePush()};
+function touch(i){st[i].dirty=true;st[i].touched=true;cacheSoon();if(isOn(i)){clearTimeout(st[i].t);st[i].t=setTimeout(()=>sync(i),3000)}}
+st.forEach(s=>s.touched=true);
 
-const meta=document.querySelector('meta[name=theme-color]');
-const applyMode=()=>{document.documentElement.dataset.mode=mode;tgl.setAttribute('aria-pressed',String(mode==='dark'));meta.content=mode==='dark'?'#141414':'#ebebeb'};
-tgl.addEventListener('click',()=>{mode=mode==='dark'?'light':'dark';modeU=Date.now();applyMode();changed()});
+const newId=i=>SEC[i].id+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function put(i,id,e){delete st[i].dead[id];e.u=Date.now();st[i].items.set(id,e);touch(i)}
+function del(i,id){st[i].items.delete(id);st[i].dead[id]=Date.now();touch(i)}
+/* change a field; if another device deleted the entry while it is being edited here, typing brings it back */
+function edit(i,id,e,ch){const s=st[i],cur=s.items.get(id)||e;Object.assign(cur,ch);put(i,id,cur);return cur}
 
-function remove(id){
-  entries.delete(id);nodes.delete(id);dead[id]=Date.now();render();changed();
+function applyMode(){const d=st[MODE].mode==='dark';document.documentElement.dataset.mode=st[MODE].mode;$('mode').setAttribute('aria-pressed',d);document.querySelector('meta[name=theme-color]').content=d?'#141414':'#ebebeb'}
+$('mode').onclick=()=>{st[MODE].mode=st[MODE].mode==='dark'?'light':'dark';st[MODE].modeU=Date.now();applyMode();touch(MODE)};
+
+/* ---------- quotes: tidying and capitals ---------- */
+const MARKS=/^[\s"'“”‘’„«»]+|[\s"'“”‘’„«»]+$/g,capFirst=s=>s.replace(/\p{L}/u,c=>c.toUpperCase());
+const PARTICLES=new Set('de da di del della der den des du la le van von y of the and bin ibn al'.split(' '));
+function capName(s,done){const parts=s.split(' ');return parts.map((w,i)=>{if(!w||!(done||i<parts.length-1)||w!==w.toLowerCase())return w;if(i>0&&PARTICLES.has(w))return w;return w.replace(/(^|[-'’.])(\p{L})/gu,(m,p,c)=>p+c.toUpperCase())}).join(' ')}
+const tidyQuote=s=>capFirst(str(s).replace(/\r\n?/g,'\n').replace(/[ \t]+\n/g,'\n').replace(MARKS,'').trim()),tidyAuthor=s=>capName(one(s),true),tidySource=s=>capFirst(one(s));
+function live(f,fn){const v=f.value,n=fn(v);if(n===v)return;const a=f.selectionStart,b=f.selectionEnd;f.value=n;try{f.setSelectionRange(a,b)}catch(e){}}
+
+/* ---------- search ---------- */
+const matches=t=>{if(!terms.length)return true;t=fold(t);return terms.every(w=>t.includes(w))};
+const esc=c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c;
+function marked(text){
+  const f=fold(text);if(!terms.length||f.length!==text.length)return null;
+  const hit=new Uint8Array(text.length);let any=false;
+  for(const w of terms){let i=0;while((i=f.indexOf(w,i))!==-1){hit.fill(1,i,i+w.length);i+=w.length;any=true}}
+  if(!any)return null;
+  let out='',on=false;
+  for(let i=0;i<text.length;i++){if(hit[i]&&!on){out+='<mark>';on=true}if(!hit[i]&&on){out+='</mark>';on=false}out+=esc(text[i])}
+  return on?out+'</mark>':out;
+}
+const readTerms=()=>{terms=fold($('s').value).split(/\s+/).filter(Boolean)};
+$('s').oninput=()=>{readTerms();draw()};
+$('s').onkeydown=e=>{if(e.key==='Escape'){$('s').value='';terms=[];draw();$('new').focus()}else if(e.key==='Enter'){e.preventDefault();const f=$('list').querySelector('textarea,.qx');if(f)f.focus()}};
+
+/* ---------- moving and deleting an entry ---------- */
+function mover(i,id){
+  if(act!==id)return [];
+  const x=btn('mv','delete',()=>remove(i,id));
+  const e=st[i].items.get(id),top=i===TD&&e&&!e.done?[btn('mv','to top',()=>{edit(TD,id,e,{o:Date.now()});act=null;draw()})]:[];
+  if(i===G||ONE)return [...top,x];
+  if(!open)return [...top,btn('mv','move',()=>{open=true;tools()}),x];
+  return [el('span','to','to',...[N,TD,T,Q].filter(k=>k!==i).map(k=>btn('',SEC[k].name,()=>move(i,id,k))))];
+}
+function move(i,id,k){
+  const e=st[i].items.get(id);if(!e)return;
+  /* the text, and the moment it belongs to */
+  let text=i===Q?e.q.trim():e.text.trim(),ts=e.ts||Date.now(),day=i===T?e.d:dayOf(ts);
+  if(!text)return;
+  if(i===Q){const by=[e.a.trim(),e.s.trim()].filter(Boolean).join(', ');if(by)text+='\n— '+by}
+  if(i===T&&day!==dayOf(ts)){const d=parseDay(day),t=new Date(ts);d.setHours(t.getHours(),t.getMinutes(),t.getSeconds());ts=+d}
+  const c=k===N?{ts,text}:k===TD?{ts,text:one(text),o:Date.now()}:k===T?{d:day,ts,k:'m',text}:{q:tidyQuote(text),a:'',s:'',ts};
+  if(k===Q&&!c.q)return;
+  const nid=newId(k);
+  put(k,nid,c);del(i,id);ghost={i,id,e:{...e},k,nid};act=null;open=false;cacheNow();draw();
+}
+/* deleted at once, with undo left in its place */
+function remove(i,id){
+  const e=st[i].items.get(id);if(!e)return;
+  del(i,id);ghost=e[SEC[i].main].trim()?{i,id,e:{...e}}:null;act=null;open=false;cacheNow();draw();
+}
+/* every ticked to-do at once, with one undo for all of them */
+function clearDone(){const L=[...st[TD].items].filter(([,e])=>e.done);if(!L.length)return;L.forEach(([id])=>del(TD,id));ghost={i:TD,cleared:L};act=null;open=false;cacheNow();draw()}
+function undo(){const g=ghost;if(!g)return;ghost=null;if(g.cleared){g.cleared.forEach(([id,e])=>put(TD,id,e));cacheNow();draw();return}if(g.nid)del(g.k,g.nid);put(g.i,g.id,g.e);cacheNow();draw()}
+const gone=()=>el('div','gone mono',el('span','',ghost.nid?'moved to '+SEC[ghost.k].name:'deleted'),btn('','undo',undo));
+const right=(i,id,...more)=>{const r=el('span','right mono');r._f=()=>r.replaceChildren(...mover(i,id),...more);r.dataset.m='';r._f();return r};
+const tools=()=>document.querySelectorAll('[data-m]').forEach(r=>r._f());
+document.addEventListener('pointerdown',e=>{if(act&&!e.target.closest('#list')){act=null;open=false;tools()}});
+/* keep the caret (and the iPhone keyboard) while pressing a small control */
+$('list').addEventListener('mousedown',e=>{if(e.target.closest('.mv,.to button'))e.preventDefault()});
+const using=(id,f)=>f.addEventListener('focus',()=>{if(act!==id){act=id;open=false;setTimeout(tools)}});
+
+/* ---------- drawing ---------- */
+const editing=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('#list')&&/^(TEXTAREA|INPUT|DIV|SPAN)$/.test(a.tagName)};
+/* redraw once nothing in the list is being typed in, and after the click that left it has landed */
+function later(){pend=true;setTimeout(()=>{if(pend&&!editing())draw()},300)}
+function area(i,id,e,label,hl){
+  const t=el('textarea','tx');t.rows=1;t.value=e.text;t.spellcheck=true;t.setAttribute('aria-label',label);using(id,t);
+  t.oninput=()=>{if(i===TD&&/\n/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/\r?\n/g,' ');t.setSelectionRange(p,p)}edit(i,id,e,{text:t.value});autosize(t);if(hl)hl.textContent=''};
+  t.onblur=()=>{const c=st[i].items.get(id);if(!c)return;if(!t.value.trim()){del(i,id);later()}else{cacheNow();if(pend||terms.length)later()}};
+  t.onkeydown=v=>{if(v.key==='Enter'&&(v.metaKey||v.ctrlKey)){v.preventDefault();$('new').focus()}else if(i===TD&&v.key==='Enter'&&!v.isComposing){v.preventDefault();t.blur()}else if(v.key==='Escape')t.blur()};
+  return t;
+}
+function pin(i,id,e){const b=btn('pin x',el('i'),()=>{const c=st[i].items.get(id);if(!c)return;if(c.pin)delete c.pin;else c.pin=true;put(i,id,c);draw()});b.setAttribute('aria-pressed',!!e.pin);b.setAttribute('aria-label',e.pin?'Unpin':'Pin to the top');b.title=e.pin?'Pinned to the top':'Pin to the top';return b}
+const coll=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true}),pins=(a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0);
+const order=[
+  (a,b)=>a[1].ts-b[1].ts,
+  (a,b)=>pins(a,b)||b[1].ts-a[1].ts,
+  (a,b)=>(a[1].done?1:0)-(b[1].done?1:0)||(a[1].done?b[1].done-a[1].done:(b[1].o||b[1].ts)-(a[1].o||a[1].ts)),
+  (a,b)=>a[1].d<b[1].d?1:a[1].d>b[1].d?-1:a[1].ts-b[1].ts,
+  (a,b)=>coll.compare(a[1].w,b[1].w)||a[1].w.localeCompare(b[1].w),
+  (a,b)=>b[1].ts-a[1].ts];
+const all=i=>[...st[i].items].filter(([,e])=>e[SEC[i].main].trim()).sort(order[i]);
+const byDay=L=>{const m=new Map();for(const x of L){if(!m.has(x[1].day))m.set(x[1].day,[]);m.get(x[1].day).push(x)}return [...m].sort((a,b)=>a[0]<b[0]?1:-1)};
+function groups(L){
+  const m=new Map(),pinned=L.filter(x=>x[1].pin);
+  for(const x of L){if(x[1].pin)continue;const k=fold(one(x[1].a));if(!m.has(k))m.set(k,[]);m.get(k).push(x)}
+  const gs=[...m].map(([k,items])=>({k,name:one([...items].sort((a,b)=>b[1].u-a[1].u)[0][1].a),items})).sort((x,y)=>(!x.k)-(!y.k)||coll.compare(x.name,y.name));
+  return {pinned,gs};
+}
+let showDone=LS.get(PRE+'done',true)!==false;
+const G_=()=>ghost&&ghost.i===sec;
+const draws=[
+  L=>byDay(L).map(([d,xs])=>el('section','day',el('h2','',fmtDay(d)),...xs.map(([id,e])=>{
+    if(G_()&&id===ghost.id)return gone();
+    const hl=el('div','hl'),m=marked(e.text);hl.setAttribute('aria-hidden','true');if(m)hl.innerHTML=m+'\n';
+    return el('div','e',el('div','r mono',el('span','l',fmtTime(e.ts)),right(J,id)),el('div','ed',hl,area(J,id,e,'Journal entry',hl)));
+  }))),
+  L=>L.map(([id,e])=>{
+    if(G_()&&id===ghost.id)return el('div','ln',gone());
+    const hl=el('div','hl'),m=marked(e.text);hl.setAttribute('aria-hidden','true');if(m)hl.innerHTML=m+'\n';
+    return el('div','ln',el('div','r mono',el('span','l',fmtStamp(e.ts)),right(N,id,pin(N,id,e))),el('div','ed',hl,area(N,id,e,'Note',hl)));
+  }),
+  L=>{
+    const row=([id,e])=>{
+      if(G_()&&id===ghost.id)return el('div','td',el('span'),gone());
+      const b=btn('tick x',el('i'),()=>{const c=st[TD].items.get(id);if(!c)return;if(c.done)delete c.done;else c.done=Date.now();put(TD,id,c);cacheNow();draw();const n=nodes.get(id);if(n)n.querySelector('.tick').focus({preventScroll:true})});
+      b.setAttribute('aria-pressed',!!e.done);b.setAttribute('aria-label',(e.done?'Done: ':'Not done: ')+e.text);
+      const n=el('div','td'+(e.done?' fin':''),b,el('div','',area(TD,id,e,'To-do'),right(TD,id)));nodes.set(id,n);return n};
+    const out=L.filter(x=>!x[1].done).map(row),fin=L.filter(x=>x[1].done);
+    if(fin.length)out.push(el('div','dh mono',el('span','','done'),btn('',showDone?'hide':'show',()=>{showDone=!showDone;LS.set(PRE+'done',showDone);draw()}),btn('','clear',clearDone)),...(showDone?fin.map(row):[]));
+    else if(G_()&&ghost.cleared)out.push(el('div','dh mono',el('span','','cleared'),btn('undo','undo',undo)));
+    return out},
+  L=>L.map(([id,e],n)=>{
+    if(G_()&&id===ghost.id)return el('div','ev',el('span'),el('span','rail'),el('div','b',gone()));
+    const same=n>0&&L[n-1][1].d===e.d,di=el('input');di.type='date';di.value=e.d;di.setAttribute('aria-label','Date of this event');
+    const dp=el('label','dp mono'+(same?' same':''),el('span','',fmtDay(e.d)),di);dp.title='Change the date';dp.onclick=()=>{try{di.showPicker()}catch(x){}};
+    di.onchange=()=>{if(isDay(di.value)&&di.value!==e.d){edit(T,id,e,{d:di.value});draw()}};
+    const dot=btn('dot',el('i'),()=>{const c=edit(T,id,e,{k:(st[T].items.get(id)||e).k==='w'?'m':'w'});lab(c)});
+    const lab=c=>{const w=c.k==='w';dot.setAttribute('aria-pressed',w);dot.setAttribute('aria-label',w?'World event, switch to me':'My event, switch to world');dot.title=w?'world':'me'};lab(e);
+    return el('div','ev',dp,el('span','rail',dot),el('div','b',area(T,id,e,'Event'),right(T,id)));
+  }),
+  L=>L.map(([id,e])=>wordNode(id,e)),
+  L=>{const{pinned,gs}=groups(L),out=[];
+    if(pinned.length)out.push(el('section','grp',el('div','gh mono','pinned'),...pinned.map(x=>quoteNode(...x,true))));
+    for(const g of gs)out.push(el('section','grp',g.k?heading(g):el('div','gh mono','no author'),...g.items.map(x=>quoteNode(...x,!g.k))));
+    return out}
+];
+const NONE=['no entries yet','no notes yet','nothing to do','no events yet','no words yet','no quotes yet'];
+const nodes=new Map();
+function draw(){
+  pend=false;nodes.clear();
+  const f=sec===J||sec===N||sec===Q;
+  document.body.classList.toggle('find',f);$('find').hidden=!f;$('attr').hidden=sec!==Q;$('crow').hidden=$('view').hidden=sec!==T;
+  [...$('row').children].forEach((b,n)=>b.setAttribute('aria-selected',TABS[n]===sec));
+  let L=all(sec),total=L.length;
+  if(G_()&&ghost.id)L=[...L,[ghost.id,ghost.e]].sort(order[sec]);
+  if(sec===J||sec===N)L=L.filter(x=>matches(x[1].text));
+  if(sec===Q)L=L.filter(x=>matches(x[1].q+' '+x[1].a+' '+x[1].s));
+  if(sec===T)L=L.filter(x=>view==='all'||x[1].k===view);
+  const n=L.length+(G_()&&ghost.cleared?1:0);
+  $('count').textContent=terms.length?n+' found':'';
+  $('list').replaceChildren(...(n?draws[sec](L):[el('p','empty mono',terms.length?'nothing found':total?'nothing here':NONE[sec])]));
+  compUi();panelUi();requestAnimationFrame(sizeAll);
+}
+function flash(id){const n=nodes.get(id);if(!n)return;const r=n.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-(sec===Q?90:0))n.scrollIntoView({behavior:reduce()?'auto':'smooth',block:'center'});n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),1400)}
+
+/* ---------- words ---------- */
+const wkey=w=>w.trim().toLowerCase().normalize('NFC');
+const findWord=w=>{const k=wkey(w);for(const[id,e]of st[G].items)if(wkey(e.w)===k)return id;return null};
+function wordNode(id,e){
+  if(G_()&&id===ghost.id)return el('div','ln',gone());
+  const w=el('input','word'),t=el('input','type mono'),d=el('textarea','def');w.value=e.w;t.value=e.t;d.value=e.d;d.rows=1;
+  w.setAttribute('aria-label','Word');t.setAttribute('aria-label','Word type');d.setAttribute('aria-label','Definition');
+  for(const x of [w,t,d])using(id,x);
+  for(const x of [w,t]){x.autocapitalize='off';x.autocomplete='off'}
+  t.placeholder=e.p?'':'type';d.placeholder=e.p?'looking up…':missing.has(id)?'no definition found, type one':'definition';
+  w.oninput=()=>{if(one(w.value))edit(G,id,e,{w:w.value})};
+  w.onblur=()=>{const c=st[G].items.get(id);if(!c)return;const v=one(w.value);if(!v){del(G,id);later();return}
+    if(v!==c.w)edit(G,id,e,{w:v});
+    if([...st[G].items].some(([k,x])=>k!==id&&wkey(x.w)===wkey(v)))setStatus('already here');
+    if(!c.d.trim()&&!c.p){edit(G,id,e,{p:true});lookUps()}cacheNow();later()};
+  t.oninput=()=>edit(G,id,e,{t:t.value});d.oninput=()=>{edit(G,id,e,{d:d.value});autosize(d)};
+  t.onblur=d.onblur=()=>{const c=st[G].items.get(id);if(c){c.t=c.t.trim();c.d=c.d.trim();cacheNow();if(pend)later()}};
+  for(const x of [w,t])x.onkeydown=v=>{if(v.key==='Enter'&&!v.isComposing){v.preventDefault();d.focus()}};
+  d.onkeydown=v=>{if(v.key==='Enter'&&!v.shiftKey&&!v.isComposing){v.preventDefault();d.blur()}};
+  const n=el('div','ln fl',el('div','w',w,right(G,id),t),d);nodes.set(id,n);return n;
+}
+function addWord(raw){
+  const w=one(raw);if(!w)return null;
+  const have=findWord(w);if(have){setStatus('already here');return {id:have,added:false}}
+  let id='g'+hash(wkey(w));while(st[G].items.has(id))id+='x';
+  put(G,id,{w,t:'',d:'',p:true});return {id,added:true};
+}
+/* definitions: Free Dictionary API, then Wiktionary; a few words each */
+const missing=new Set(),SKIP=/^(alternative|obsolete|archaic|plural of|present participle|past participle|simple past|third-person|misspelling|abbreviation of|initialism of|synonym of|form of|eye dialect|nonstandard)/i;
+const strip=h=>new DOMParser().parseFromString(h,'text/html').body.textContent||'',count=s=>s.split(' ').length;
+function shorten(s){s=s.replace(/\([^)]*\)/g,'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim();s=s.split(/;|:\s/)[0].replace(/\s+([,.])/g,'$1').trim();return s.replace(/[.,]+$/,'').trim()}
+function cut(s){const p=s.split(' ');if(p.length<=10)return s;let at=0,n=0;for(const w of p){n++;if(n>=3&&n<=10&&/,$/.test(w))at=n}return at?p.slice(0,at).join(' ').replace(/,$/,''):p.slice(0,8).join(' ')+'…'}
+function pick(senses){
+  const a=[];senses.forEach(s=>s.defs.forEach(d=>{const x=shorten(d||'');if(x)a.push({t:s.t.toLowerCase(),d:x,skip:SKIP.test(x)})}));
+  const good=a.filter(x=>!x.skip),pool=good.length?good:a;if(!pool.length)return null;
+  const x=pool.filter(y=>y.t===pool[0].t).slice(0,4).find(y=>count(y.d)<=10)||pool.slice(0,6).find(y=>count(y.d)<=10)||pool[0],d=cut(x.d);
+  return {t:x.t,d:d?d[0].toLowerCase()+d.slice(1):''};
+}
+async function getJson(u){const r=await fetch(u);if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()}
+const viaFree=async w=>{const j=await getJson('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w.toLowerCase()));return pick((Array.isArray(j)?j:[]).flatMap(en=>(en.meanings||[]).map(m=>({t:m.partOfSpeech||'',defs:(m.definitions||[]).map(x=>x.definition||'')}))))};
+const viaWikt=async w=>{for(const q of new Set([w,w.toLowerCase()])){const j=await getJson('https://en.wiktionary.org/api/rest_v1/page/definition/'+encodeURIComponent(q.replace(/ /g,'_')));const r=j&&pick((j.en||[]).map(s=>({t:s.partOfSpeech||'',defs:(s.definitions||[]).map(x=>strip(x.definition||''))})));if(r)return r}return null};
+let looking=false;
+async function lookUps(){
+  if(looking)return;looking=true;
+  try{for(;;){
+    const f=[...st[G].items].find(([,e])=>e.p);if(!f)break;
+    const[id,{w}]=f;let res=null,failed=false;
+    for(const via of [viaFree,viaWikt]){try{res=await via(w);if(res)break}catch(x){failed=true}}
+    if(!res&&failed){setStatus('definitions wait for a connection');break}
+    const c=st[G].items.get(id);if(!c||!c.p||wkey(c.w)!==wkey(w))continue;
+    delete c.p;if(res){if(!c.d.trim())c.d=res.d;if(!c.t.trim())c.t=res.t}else missing.add(id);
+    put(G,id,c);if(sec===G)editing()?later():draw();
+  }}finally{looking=false}
 }
 
-/* ---------- rendering (unchanged look) ---------- */
-function nodeFor(e){
-  let n=nodes.get(e.id);
-  if(!n){
-    const el=document.createElement('div');el.className='entry';
-    const row=document.createElement('div');row.className='row';
-    const time=document.createElement('span');time.className='time mono';row.append(time);
-    const ta=document.createElement('textarea');ta.rows=1;ta.dataset.id=e.id;ta.setAttribute('aria-label','Journal entry');
-    const id=e.id;
-    ta.addEventListener('input',()=>{const cur=entries.get(id);if(!cur)return;cur.text=ta.value;cur.u=Date.now();autosize(ta);changed()});
-    ta.addEventListener('blur',()=>{if(!entries.has(id))return;if(!ta.value.trim())remove(id);else cacheNow()});
-    ta.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key==='Enter'){ev.preventDefault();comp.focus()}});
-    el.append(row,ta);n={el,ta,time};nodes.set(e.id,n);
+/* ---------- quotes ---------- */
+const readText=x=>(x.innerText||'').replace(/\u00a0/g,' ');
+function caretOf(x){const s=getSelection();if(!s.rangeCount||!x.contains(s.focusNode))return null;const r=document.createRange();r.selectNodeContents(x);r.setEnd(s.focusNode,s.focusOffset);return r.toString().length}
+function placeCaret(x,off){const w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT),s=getSelection(),r=document.createRange();let n,left=off;while((n=w.nextNode())){if(left<=n.length){r.setStart(n,left);r.collapse(true);s.removeAllRanges();s.addRange(r);return}left-=n.length}r.selectNodeContents(x);r.collapse(false);s.removeAllRanges();s.addRange(r)}
+function show(x,text){const h=marked(text);if(h!=null)x.innerHTML=h;else x.textContent=text}
+function editable(x,label,multi){
+  try{x.contentEditable='plaintext-only'}catch(e){}if(x.contentEditable!=='plaintext-only')x.contentEditable='true';
+  x.setAttribute('role','textbox');x.setAttribute('aria-label',label);if(multi)x.setAttribute('aria-multiline','true');x.spellcheck=true;
+  x.addEventListener('focus',()=>{if(!x.childElementCount)return;const c=caretOf(x);x.textContent=readText(x);if(c!=null)placeCaret(x,c)});
+  x.addEventListener('paste',v=>{v.preventDefault();let t=v.clipboardData.getData('text/plain')||'';if(!multi)t=t.replace(/\s+/g,' ');document.execCommand('insertText',false,t)});
+  x.addEventListener('keydown',v=>{if(v.key!=='Enter'||v.isComposing)return;v.preventDefault();if(multi&&!v.metaKey&&!v.ctrlKey)document.execCommand('insertText',false,'\n');else x.blur()});
+  return x;
+}
+function quoteNode(id,e,showAu){
+  if(G_()&&id===ghost.id)return el('div','q',gone());
+  const qx=editable(el('span','qx'),'Quote',true),au=editable(el('span','au'),'Author'),src=editable(el('span','src'),'Source');
+  show(qx,e.q);show(au,e.a);show(src,e.s);au.dataset.ph='author';src.dataset.ph='source';
+  const n=el('div','q fl'+(showAu?' showau':'')),flags=()=>{n.classList.toggle('noa',!readText(au).trim());n.classList.toggle('nos',!readText(src).trim())};
+  const om=el('span','om','“'),cm=el('span','cm','”');om.ariaHidden=cm.ariaHidden='true';
+  n.append(el('div','qt',om,qx,cm),el('div','meta mono',el('div','by',el('span','dash','— '),au,el('span','sep',', '),src),right(Q,id,pin(Q,id,e))));flags();
+  for(const x of [qx,au,src])using(id,x);
+  qx.addEventListener('input',()=>{const t=readText(qx);if(t.trim())edit(Q,id,e,{q:t})});
+  au.addEventListener('input',()=>{edit(Q,id,e,{a:readText(au)});flags()});src.addEventListener('input',()=>{edit(Q,id,e,{s:readText(src)});flags()});
+  const leave=(x,f,tidy)=>x.addEventListener('blur',()=>{const c=st[Q].items.get(id);if(!c)return;const v=tidy(readText(x));if(f==='q'&&!v){del(Q,id);later();return}if(v!==c[f])edit(Q,id,e,{[f]:v});show(x,v);flags();cacheNow();later()});
+  leave(qx,'q',tidyQuote);leave(au,'a',tidyAuthor);leave(src,'s',tidySource);
+  nodes.set(id,n);return n;
+}
+/* editing an author's heading renames that author on all of their quotes */
+function heading(g){
+  const h=editable(el('div','gh'),'Author, renames all their quotes');show(h,g.name);
+  h.addEventListener('blur',()=>{const a=tidyAuthor(readText(h));const own=[...st[Q].items].filter(([,e])=>!e.pin&&fold(one(e.a))===g.k);if(a&&own.some(([,e])=>e.a!==a)){own.forEach(([id,e])=>edit(Q,id,e,{a}));cacheNow()}else show(h,g.name);later()});
+  return h;
+}
+
+/* ---------- the box ----------
+   the same on every device: the arrow adds; enter makes a new line and enter again on that empty last line adds; cmd + enter adds.
+   a word or a to-do is one line, so enter adds. in quotes, enter goes from quote to author to source, then adds. */
+const B=$('new');
+const keepDraft=()=>{drafts[SEC[sec].key]=B.value;if(sec===Q){drafts.ca=$('ca').value;drafts.cs=$('cs').value}};
+const arrow=()=>{$('send').hidden=!B.value.trim()};
+function loadDraft(){B.value=drafts[SEC[sec].key]||'';$('ca').value=drafts.ca||'';$('cs').value=drafts.cs||'';arrow()}
+function compUi(){
+  const d=compDay||today();$('cd').textContent=fmtDay(d);$('cdw').classList.toggle('set',d!==today());$('cdi').value=d;
+  document.querySelectorAll('#crow .x').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===compKind));
+  $('view').dataset.v=view;$('view').setAttribute('aria-label',{all:'Showing everything',m:'Showing only me',w:'Showing only the world'}[view]+', tap to change');
+  B.setAttribute('aria-label','New '+SEC[sec].one);B.autocapitalize=sec===G?'off':'sentences';B.enterKeyHint=sec===Q?'next':sec===G||sec===TD?'done':'enter';
+}
+function add(){
+  const v=B.value.trim();if(!v)return;
+  const ts=Date.now();let id,fl=false;ghost=null;
+  if(sec===G){const r=addWord(v);id=r.id;fl=true;if(r.added)setStatus('')}
+  else if(sec===Q){
+    const q=tidyQuote(v);if(!q)return;
+    const have=[...st[Q].items].find(([,e])=>fold(e.q)===fold(q));fl=true;
+    if(have){id=have[0];setStatus('already here')}else{id=newId(Q);put(Q,id,{q,a:tidyAuthor($('ca').value),s:tidySource($('cs').value),ts})}
+    $('ca').value=$('cs').value='';
+  }else{
+    id=newId(sec);
+    put(sec,id,sec===J?{day:dayOf(ts),ts,text:v}:sec===N?{ts,text:v}:sec===TD?{ts,text:one(v)}:{d:compDay||today(),ts,k:compKind,text:v});
+    if(sec===T){compDay=null;if(view!=='all'&&view!==compKind)view='all'}
   }
-  n.time.textContent=fmtTime(e.ts);
-  if(document.activeElement!==n.ta&&n.ta.value!==e.text)n.ta.value=e.text;
-  return n.el;
+  B.value='';autosize(B);arrow();if(terms.length){$('s').value='';terms=[]}
+  draw();cacheNow();B.focus({preventScroll:true});if(fl)flash(id);if(sec===G)lookUps();
 }
-function render(){
-  const today=dayKey(Date.now());
-  todayDate.textContent=fmtDay(today);
-  const byDay=new Map();
-  for(const e of entries.values()){if(e.id===composerId)continue;if(!byDay.has(e.day))byDay.set(e.day,[]);byDay.get(e.day).push(e)}
-  for(const l of byDay.values())l.sort((a,b)=>a.ts-b.ts);
-  const days=[...byDay.keys()].filter(k=>k!==today).sort().reverse();
-  const key=today+'|'+(byDay.get(today)||[]).map(e=>e.id).join(',')+'|'+days.map(k=>k+':'+byDay.get(k).map(e=>e.id).join(',')).join('|');
-  if(key===structKey){for(const l of byDay.values())l.forEach(nodeFor);requestAnimationFrame(sizeAll);return}
-  structKey=key;
-  const act=document.activeElement,actId=act&&act.dataset?act.dataset.id:null;
-  const s=actId?act.selectionStart:0,en=actId?act.selectionEnd:0;
-  todayList.replaceChildren(...(byDay.get(today)||[]).map(nodeFor));
-  past.replaceChildren(...days.map(k=>{
-    const sec=document.createElement('section');sec.className='day';
-    const h=document.createElement('h2');h.className='date';h.textContent=fmtDay(k);
-    sec.append(h,...byDay.get(k).map(nodeFor));return sec;
-  }));
-  for(const id of [...nodes.keys()])if(!entries.has(id))nodes.delete(id);
-  if(actId&&nodes.has(actId)){const t=nodes.get(actId).ta;if(document.activeElement!==t){t.focus({preventScroll:true});try{t.setSelectionRange(s,en)}catch(e){}}}
-  requestAnimationFrame(sizeAll);
-}
-const sizeAll=()=>document.querySelectorAll('textarea').forEach(autosize);
+B.oninput=()=>{if(sec===Q)live(B,capFirst);autosize(B);arrow();cacheSoon()};
+B.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  if(e.metaKey||e.ctrlKey||sec===G||sec===TD){e.preventDefault();add();return}
+  if(sec===Q){if(!e.shiftKey){e.preventDefault();$('ca').focus()}return}
+  /* shift is ignored: iPhone turns it on by itself at the start of a line */
+  if(!B.value.slice(B.selectionEnd).trim()&&/(^|\n)[ \t]*$/.test(B.value.slice(0,B.selectionStart))){e.preventDefault();add()}
+};
+$('ca').oninput=()=>{live($('ca'),v=>capName(v,false));cacheSoon()};$('cs').oninput=()=>{live($('cs'),capFirst);cacheSoon()};
+$('ca').onblur=()=>live($('ca'),v=>capName(v,true));
+$('ca').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(e.metaKey||e.ctrlKey)add();else $('cs').focus()}};
+$('cs').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(B.value.trim())add();else B.focus()}};
+$('send').onmousedown=e=>e.preventDefault();$('send').onclick=add;
+$('cdw').onclick=()=>{try{$('cdi').showPicker()}catch(e){}};
+$('cdi').onchange=()=>{const v=$('cdi').value;compDay=isDay(v)&&v!==today()?v:null;compUi()};
+document.querySelectorAll('#crow .x').forEach(b=>b.onclick=()=>{compKind=b.dataset.k;LS.set(PRE+'kind',compKind);compUi();B.focus()});
+$('view').onclick=()=>{view=view==='all'?'m':view==='m'?'w':'all';LS.set(PRE+'view',view);if(view!=='all'){compKind=view;LS.set(PRE+'kind',view)}draw()};
 
-function syncComposerUi(){
-  const e=composerId&&entries.get(composerId);
-  compTime.textContent=e?fmtTime(e.ts):'now';
-  newBtn.hidden=!e;
+/* ---------- sections and keys ---------- */
+function go(i){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  cacheNow();sec=i;ghost=null;act=null;open=false;$('s').value='';terms=[];$('imp').value='';loadDraft();draw();cacheNow();scrollTo(0,0);B.focus({preventScroll:true});
 }
-comp.addEventListener('input',()=>{
-  autosize(comp);
-  const text=comp.value;
-  if(!composerId){
-    if(!text.trim())return;
-    const ts=Date.now();
-    composerId='e'+ts.toString(36)+Math.random().toString(36).slice(2,6);
-    entries.set(composerId,{id:composerId,day:dayKey(ts),ts,text,u:ts});
-    syncComposerUi();
-  }
-  const e=entries.get(composerId);
-  if(!e){composerId=null;syncComposerUi();return}
-  if(!text.trim()){const id=composerId;composerId=null;syncComposerUi();remove(id);return}
-  e.text=text;e.u=Date.now();changed();
-});
-function commit(){
-  if(!composerId)return;
-  cacheNow();composerId=null;comp.value='';autosize(comp);syncComposerUi();render();
-}
-comp.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key==='Enter'){ev.preventDefault();commit()}});
-newBtn.addEventListener('click',()=>{commit();comp.focus()});
-
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){hiddenAt=Date.now();cacheNow();if(dirty)sync()}
-  else{if(hiddenAt&&Date.now()-hiddenAt>20*60000)commit();sync()}
-});
-window.addEventListener('pagehide',cacheNow);
-window.addEventListener('online',()=>sync());
-setInterval(()=>{const k=dayKey(Date.now());if(k!==lastDay){lastDay=k;commit();render()}},60000);
-setInterval(()=>{if(!document.hidden)sync()},60000);
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(sizeAll,150)});
-
-function plainText(){
-  const byDay=new Map();
-  for(const e of entries.values()){if(!e.text.trim())continue;if(!byDay.has(e.day))byDay.set(e.day,[]);byDay.get(e.day).push(e)}
-  return [...byDay.keys()].sort().reverse().map(k=>fmtDay(k)+'\n\n'+byDay.get(k).sort((a,b)=>a.ts-b.ts).map(e=>fmtTime(e.ts)+'\n'+e.text.trim()).join('\n\n')).join('\n\n\n');
-}
-$('#copyBtn').addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText(plainText());setStatus('copied')}catch(e){setStatus('copy refused')}
+$('row').hidden=ONE;
+$('row').append(...TABS.map((i,n)=>{const b=btn('',SEC[i].name,()=>go(i));b.setAttribute('role','tab');b.title='cmd + '+(n+1);return b}));
+addEventListener('keydown',e=>{
+  if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;
+  if(!ONE&&/^[1-5]$/.test(e.key)){e.preventDefault();go(TABS[e.key-1])}
+  else if(e.key.toLowerCase()==='f'&&!$('find').hidden){e.preventDefault();$('s').focus();$('s').select()}
 });
 
-/* ---------- sync: one JSON file in a private GitHub repository ---------- */
-const API='https://api.github.com',FILE='journal.json';
-let busy=false,again=false,pushT=null;
-function schedulePush(){if(!cfg)return;clearTimeout(pushT);pushT=setTimeout(()=>sync(),3000)}
-
-const snapshot=()=>({v:1,mode,modeU,entries:Object.fromEntries([...entries].filter(([k])=>entries.get(k).text.trim()).map(([k,e])=>[k,{day:e.day,ts:e.ts,text:e.text,u:e.u}])),deleted:{...dead}});
-function normal(d){
-  const out={v:1,mode:'dark',modeU:0,entries:{},deleted:{}};
-  if(!d||typeof d!=='object')return out;
-  if(d.mode==='dark'||d.mode==='light'){out.mode=d.mode;out.modeU=+d.modeU||0}
-  for(const [k,v] of Object.entries(d.entries||{})){const e=clean(k,v);if(e){delete e.id;out.entries[k]=e}}
-  for(const [k,t] of Object.entries(d.deleted||{}))if(typeof t==='number')out.deleted[k]=t;
-  return out;
+/* ---------- copy all as text and import: this section, in the same format as its separate app ---------- */
+const PLAIN=[
+  L=>byDay(L).map(([d,xs])=>fmtDay(d)+'\n\n'+xs.map(([,e])=>fmtTime(e.ts)+'\n'+e.text.trim()).join('\n\n')).join('\n\n\n'),
+  L=>L.map(([,e])=>fmtStamp(e.ts)+(e.pin?' pinned':'')+'\n'+e.text.trim()).join('\n\n\n'),
+  L=>L.map(([,e])=>(e.done?'[x] ':'[ ] ')+one(e.text)).join('\n'),
+  L=>L.map(([,e])=>fmtDay(e.d)+' · '+(e.k==='w'?'world':'me')+'\n'+e.text.trim()).join('\n\n\n'),
+  L=>L.map(([,e])=>e.w+(e.t.trim()?' · '+e.t.trim():'')+(e.d.trim()?'\n'+e.d.trim():'')).join('\n\n'),
+  L=>{const{pinned,gs}=groups(L);return [...pinned,...gs.flatMap(g=>g.items)].map(([,e])=>{const by=[e.a.trim(),e.s.trim()].filter(Boolean).join(', ');return '“'+e.q.trim()+'”'+(by?'\n— '+by:'')+(e.pin?'\npinned':'')}).join('\n\n')}];
+let copyT;
+$('copyB').onclick=async()=>{let m='copied '+SEC[sec].name;try{await navigator.clipboard.writeText(PLAIN[sec](all(sec)))}catch(e){m='copy refused'}$('copyB').textContent=m;clearTimeout(copyT);copyT=setTimeout(()=>$('copyB').textContent='copy all as text',2000)};
+/* text under a heading line; "head" turns that line into an object, or null when it is ordinary text */
+function under(t,head){const lines=t.replace(/\r\n?/g,'\n').split('\n'),out=[];let cur=null;const end=()=>{if(cur&&!cur.only){const text=cur.lines.join('\n').trim();if(text)out.push({...cur,text})}cur=null};lines.forEach((l,i)=>{const h=(i===0||!lines[i-1].trim())&&head(l.trim());if(h){end();cur={...h,lines:[]}}else if(cur)cur.lines.push(l)});end();return out}
+const blocks=t=>t.replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
+const DAYRE='(?:'+DN.join('|')+') (\\d{1,2}) ('+MN.join('|')+') (\\d{2})',day3=m=>(2000+ +m[3])+'-'+pad(MN.indexOf(m[2])+1)+'-'+pad(+m[1]);
+const PARSE=[
+  t=>{let day=null,m;const seen=new Map();return under(t,s=>{if(m=s.match(new RegExp('^'+DAYRE+'$'))){day=day3(m);return {only:true}}if(day&&(m=s.match(/^([01]\d|2[0-3]):([0-5]\d)$/)))return {day,h:+m[1],mi:+m[2]};return null}).map(x=>{const d=parseDay(x.day);d.setHours(x.h,x.mi);const base=+d,n=seen.get(base)||0;seen.set(base,n+1);const ts=base+n*1000;return ['i'+hash(base+'|'+x.text),{day:dayOf(ts),ts,text:x.text}]})},
+  t=>{let m;const seen=new Map();return under(t,s=>(m=s.match(/^([01]\d|2[0-3]):([0-5]\d) (\d{2})-(\d{2})-(\d{2})( pinned)?$/))?{ts:+new Date(2000+ +m[5],m[4]-1,+m[3],+m[1],+m[2]),pin:!!m[6]}:null).map(x=>{const n=seen.get(x.ts)||0;seen.set(x.ts,n+1);return ['i'+hash(x.ts+'|'+x.text),{ts:x.ts+n*1000,text:x.text,...(x.pin?{pin:true}:{})}]})},
+  t=>{const now=Date.now();return t.split(/\r?\n/).map(l=>l.trim().match(/^\[( |x|X)?\]\s+(.+)$/)).filter(Boolean).map((m,n)=>{const text=one(m[2]),done=/x/i.test(m[1]||'');return ['i'+hash('todo|'+text),{text,ts:now-n*1000,...(done?{done:now-n*1000}:{})}]})},
+  t=>{let m;const per=new Map();return under(t,s=>(m=s.match(new RegExp('^'+DAYRE+' · (me|world)$')))?{d:day3(m),k:m[4]==='world'?'w':'m'}:null).map(x=>{const n=per.get(x.d)||0;per.set(x.d,n+1);return ['i'+hash(x.d+'|'+x.k+'|'+x.text),{d:x.d,ts:+parseDay(x.d)+12*3600e3+n*1000,k:x.k,text:x.text}]})}];
+function importHere(t){
+  let added=0,found=0;
+  if(sec<=T)for(const[id,e]of PARSE[sec](t)){found++;if(st[sec].items.has(id)||st[sec].dead[id])continue;put(sec,id,e);added++}
+  else if(sec===G)for(const b of blocks(t)){
+    const list=b.length>1&&b.every(l=>!l.includes(' · ')&&l.split(' ').length<=3)?b.map(l=>[l]):[b];
+    for(const[first,...rest]of list){const i=first.lastIndexOf(' · '),d=rest.join(' ').trim(),r=addWord(i>0?first.slice(0,i):first);found++;if(!r||!r.added)continue;const e=st[G].items.get(r.id);e.t=i>0?first.slice(i+3).trim():'';e.d=d;if(d)delete e.p;added++}
+  }else{let ts=Date.now()-1000;for(const b of blocks(t)){
+    found++;ts++;let pin=false,a='',s='';if(b.length>1&&b[b.length-1].toLowerCase()==='pinned'){pin=true;b.pop()}
+    const last=b[b.length-1];if(b.length>1&&/^(—|–|--?)\s*/.test(last)){b.pop();const by=last.replace(/^(—|–|--?)\s*/,''),m=by.match(/^(.+?),\s+(?!(?:Jr|Sr|Jnr|Snr)\b\.?)(.+)$/);if(m){a=m[1];s=m[2]}else a=by}
+    const q=tidyQuote(b.join('\n'));if(!q||[...st[Q].items.values()].some(e=>fold(e.q)===fold(q)))continue;
+    put(Q,newId(Q)+added,{q,a:tidyAuthor(a),s:tidySource(s),ts,...(pin?{pin:true}:{})});added++}}
+  return {added,found};
 }
-function merge(a,b){
-  const E={},D={...a.deleted};
-  for(const [k,t] of Object.entries(b.deleted))D[k]=Math.max(D[k]||0,t);
-  for(const src of [a.entries,b.entries])for(const [k,e] of Object.entries(src))if(!E[k]||e.u>E[k].u)E[k]=e;
+$('impB').onclick=()=>{const{added,found}=importHere($('imp').value);setStatus(!found?'nothing to import':added?'imported '+added:'already here');if(found)$('imp').value='';draw();cacheNow();if(sec===G)lookUps()};
+
+/* ---------- sync: one file per section, each in its own private GitHub repository, shared by K and the single app ---------- */
+const API='https://api.github.com';
+const snapshot=i=>({v:1,mode:st[i].mode,modeU:st[i].modeU,[SEC[i].coll]:Object.fromEntries([...st[i].items].filter(([,e])=>e[SEC[i].main].trim()).map(([k,e])=>[k,{...e}])),deleted:{...st[i].dead}});
+function normal(i,d){const o={v:1,mode:'dark',modeU:0,[SEC[i].coll]:{},deleted:{}};if(!d||typeof d!=='object')return o;if(d.mode==='dark'||d.mode==='light'){o.mode=d.mode;o.modeU=+d.modeU||0}o[SEC[i].coll]=cleanAll(i,d[SEC[i].coll]);o.deleted=cleanDead(d.deleted);return o}
+/* newest change wins, entry by entry; a deletion wins over anything older than it */
+function merge(i,a,b){
+  const c=SEC[i].coll,E={},D={...a.deleted};
+  for(const[k,t]of Object.entries(b.deleted))D[k]=Math.max(D[k]||0,t);
+  for(const src of [a[c],b[c]])for(const[k,e]of Object.entries(src))if(!E[k]||e.u>E[k].u)E[k]={...e};
   for(const k of Object.keys(E))if(D[k]!=null){if(E[k].u<=D[k])delete E[k];else delete D[k]}
-  const m=b.modeU>a.modeU?b:a;
-  return {v:1,mode:m.mode,modeU:m.modeU,entries:E,deleted:D};
+  if(i===G){const seen=new Map();for(const k of Object.keys(E).sort()){const w=wkey(E[k].w),o=seen.get(w);if(o==null){seen.set(w,k);continue}const[keep,drop]=E[k].u>E[o].u?[k,o]:[o,k];if(!E[keep].d.trim()&&E[drop].d.trim()){E[keep].d=E[drop].d;E[keep].t=E[keep].t||E[drop].t;delete E[keep].p}delete E[drop];D[drop]=Math.max(D[drop]||0,E[keep].u);seen.set(w,keep)}}
+  const m=b.modeU>a.modeU?b:a;return {v:1,mode:m.mode,modeU:m.modeU,[c]:E,deleted:D};
 }
-const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])])):v;
-const serial=o=>JSON.stringify(sorted(o),null,1)+'\n';
-function adopt(m){
-  const cur=merge(snapshot(),m);
-  const next=new Map();
-  for(const [k,e] of Object.entries(cur.entries))next.set(k,{id:k,...e});
-  if(composerId&&entries.has(composerId)&&!next.has(composerId)&&!cur.deleted[composerId])next.set(composerId,entries.get(composerId));
-  for(const e of entries.values())if(!e.text.trim()&&!next.has(e.id)&&!cur.deleted[e.id])next.set(e.id,e);
-  entries=next;dead=cur.deleted;
-  if(cur.mode!==mode){mode=cur.mode;applyMode()}
-  modeU=cur.modeU;
-  render();syncComposerUi();
+const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])])):v,serial=o=>JSON.stringify(sorted(o),null,1)+'\n';
+function adopt(i,m){
+  const s=st[i],before=serial(snapshot(i)),cur=merge(i,snapshot(i),m),next=new Map(Object.entries(cur[SEC[i].coll]));
+  /* what is being typed in stays exactly as it is on screen */
+  if(i===sec&&act&&editing()&&s.items.has(act)&&!cur.deleted[act])next.set(act,s.items.get(act));
+  for(const[k,e]of s.items)if(!e[SEC[i].main].trim()&&!next.has(k)&&!cur.deleted[k])next.set(k,e);
+  s.items=next;s.dead=cur.deleted;s.mode=cur.mode;s.modeU=cur.modeU;s.touched=true;
+  if(i===MODE)applyMode();
+  if(before!==serial(snapshot(i))&&i===sec){if(editing())pend=true;else draw()}
+  if(i===G)lookUps();
 }
 const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
 const dec=s=>{const r=atob(s.replace(/\s/g,''));const b=new Uint8Array(r.length);for(let i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return new TextDecoder().decode(b)};
-class SyncError extends Error{constructor(msg,fatal){super(msg);this.fatal=fatal}}
+class SyncError extends Error{constructor(m,fatal){super(m);this.fatal=fatal}}
 async function gh(c,method,path,body){
-  let r;
-  try{r=await fetch(API+'/repos/'+c.repo+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}
-  catch(e){throw new SyncError('offline, saved here')}
+  let r;try{r=await fetch(API+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw new SyncError('offline, saved here')}
   if(r.status===401)throw new SyncError('token refused',true);
-  if(r.status===403&&r.headers.get('x-ratelimit-remaining')==='0')throw new SyncError('github busy, will retry');
+  if(r.status===429||(r.status===403&&r.headers.get('x-ratelimit-remaining')==='0'))throw new SyncError('github busy, will retry');
   return r;
 }
-async function pull(c){
-  const r=await gh(c,'GET','/contents/'+FILE);
-  if(r.status===404)return {sha:null,data:null};
-  if(!r.ok)throw new SyncError(r.status===403?'token cannot read this repository':'sync error '+r.status,r.status===403);
-  const j=await r.json();
-  let b64=j.content||'';
-  if(!b64&&j.size>0){const b=await gh(c,'GET','/git/blobs/'+j.sha);if(!b.ok)throw new SyncError('sync error '+b.status);b64=(await b.json()).content||''}
-  let data=null;try{data=b64?JSON.parse(dec(b64)):null}catch(e){throw new SyncError('journal.json is not readable',true)}
-  return {sha:j.sha,data};
+async function pull(c,i){
+  const base='/repos/'+c.repos[SEC[i].key],r=await gh(c,'GET',base+'/contents/'+SEC[i].file);
+  if(r.status===404){
+    /* no file yet, or no access any more: only treat it as empty when the repository itself answers */
+    const q=await gh(c,'GET',base);if(!q.ok)throw new SyncError('repository not found',true);return {sha:null,data:null}}
+  if(!r.ok)throw new SyncError(r.status===403?'token cannot read it':'sync error '+r.status,r.status===403);
+  const j=await r.json();let b64=j.content||'';
+  if(!b64&&j.size>0){const b=await gh(c,'GET',base+'/git/blobs/'+j.sha);if(!b.ok)throw new SyncError('sync error '+b.status);b64=(await b.json()).content||''}
+  try{return {sha:j.sha,data:b64?JSON.parse(dec(b64)):null}}catch(e){throw new SyncError(SEC[i].file+' is not readable',true)}
 }
-async function sync(){
-  if(!cfg)return;
-  if(busy){again=true;return}
-  busy=true;clearTimeout(pushT);
-  const c=cfg;
+async function sync(i){
+  const s=st[i],c=cfg;if(!isOn(i)||!LIVE.includes(i))return;
+  if(s.busy){s.again=true;return}
+  s.busy=true;clearTimeout(s.t);s.note='syncing';report();
   try{
-    setStatus('syncing');
-    for(let i=0;;i++){
-      const {sha,data}=await pull(c);
-      const remote=normal(data);
-      dirty=false;
-      const merged=merge(snapshot(),remote);
-      adopt(merged);
-      const out=serial(merged);
-      if(data&&out===serial(remote))break;
-      const d=new Date();
-      const r=await gh(c,'PUT','/contents/'+FILE,{message:'journal '+fmtDay(dayKey(d))+' '+fmtTime(d),content:enc(out),...(sha?{sha}:{})});
+    for(let n=0;;n++){
+      const{sha,data}=await pull(c,i);if(cfg!==c)return;
+      const remote=normal(i,data);s.dirty=false;const m=merge(i,snapshot(i),remote);adopt(i,m);
+      const out=serial(m);if(data&&out===serial(remote))break;
+      const r=await gh(c,'PUT','/repos/'+c.repos[SEC[i].key]+'/contents/'+SEC[i].file,{message:SEC[i].file.replace('.json','')+' '+fmtStamp(Date.now()),content:enc(out),...(sha?{sha}:{})});
       if(r.ok)break;
-      if((r.status===409||r.status===422)&&i<4)continue;
-      throw new SyncError(r.status===403||r.status===404?'token cannot write to this repository':'sync error '+r.status,r.status===403||r.status===404);
+      if((r.status===409||r.status===422)&&n<4)continue;
+      throw new SyncError(r.status===403||r.status===404?'token cannot write to it':'sync error '+r.status,r.status===403||r.status===404);
     }
-    if(cfg===c){setStatus('synced');syncMsg('Last synced '+fmtTime(Date.now())+'.')}
-  }catch(e){
-    dirty=true;
-    setStatus(e.message||'offline, saved here');
-    if(e.fatal)syncMsg('Sync paused: '+e.message+'. Check the repository name and token, then connect again.');
-  }finally{
-    busy=false;cacheNow();
-    if(again){again=false;sync()}
-  }
+    s.note='synced';s.at=Date.now();
+  }catch(e){s.dirty=true;s.note=e instanceof SyncError?e.message:'sync error'}
+  finally{s.busy=false;s.touched=true;cacheNow();if(i===J)dropJournal();if(cfg===c)report();if(s.again){s.again=false;sync(i)}}
+}
+const syncAll=()=>Promise.all(LIVE.map(sync));
+/* one line for everything: the first thing that needs attention, otherwise "synced" */
+function report(){
+  if(!cfg){setStatus('this device only');panelUi();return}
+  const bad=st.findIndex((s,i)=>LIVE.includes(i)&&isOn(i)&&s.note&&s.note!=='synced'&&s.note!=='syncing');
+  if(bad>=0)setStatus(/^(offline|github|token refused)/.test(st[bad].note)?st[bad].note:(ONE?'':SEC[bad].name+': ')+st[bad].note);
+  else if(LIVE.some(i=>isOn(i)&&st[i].busy))setStatus('syncing');
+  else{const off=TABS.filter(i=>!isOn(i)).map(i=>SEC[i]);setStatus(off.length?'synced, except '+off.map(s=>s.name).join(', '):'synced')}
+  panelUi();
 }
 
 /* ---------- sync panel ---------- */
-const panel=$('#panel'),syncLink=$('#syncLink'),repoIn=$('#repo'),tokenIn=$('#token');
-const syncMsg=t=>{$('#syncMsg').textContent=t};
+const rows=TABS.map(i=>{const s=SEC[i],inp=el('input','mono');inp.value=cfg&&cfg.repos[s.key]?cfg.repos[s.key]:s.repo;inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('aria-label',s.name+' repository');const o=el('span','s');$('repos').append(el('div','rp',el('span','',s.name),inp,o));return {i,inp,o}});
+const say=t=>{$('msg').textContent=t};
 function panelUi(){
-  $('#setup').hidden=!!cfg;
-  $('#connectBtn').hidden=!!cfg;
-  $('#syncBtn').hidden=$('#disconnectBtn').hidden=!cfg;
-  $('#syncState').textContent=cfg?cfg.repo:'not connected';
-  if(!cfg){syncMsg('Entries are kept on this device only. Connect a private GitHub repository to sync between devices.');setStatus('this device only')}
+  $('tokenF').hidden=$('connectB').hidden=!!cfg;$('syncNow').hidden=$('offB').hidden=!cfg;$('impL').textContent='import into '+SEC[sec].name;
+  rows.forEach(({i,inp,o})=>{const n=all(i).length;inp.readOnly=isOn(i);o.textContent=(cfg?(isOn(i)?st[i].note||'':st[i].note||'not connected')+' · ':'')+n+' '+(n===1?SEC[i].one:SEC[i].many)});
 }
-syncLink.addEventListener('click',()=>{
-  panel.hidden=!panel.hidden;syncLink.setAttribute('aria-expanded',String(!panel.hidden));
-  if(!panel.hidden)panel.scrollIntoView({behavior:'smooth',block:'start'});
-});
-$('#connectBtn').addEventListener('click',async()=>{
-  const repo=repoIn.value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');
-  const token=tokenIn.value.trim();
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){syncMsg('Write the repository as username/name.');return}
-  if(!token){syncMsg('Paste the access token.');return}
-  syncMsg('Checking…');
-  const c={repo,token};
+$('syncB').onclick=()=>{const p=$('panel');p.hidden=!p.hidden;$('syncB').setAttribute('aria-expanded',!p.hidden);panelUi();if(!p.hidden)p.scrollIntoView({behavior:reduce()?'auto':'smooth',block:'start'})};
+/* check the repositories that are not connected yet; a public or missing one is left out and says so */
+async function check(c){
+  for(const i of LIVE){const k=SEC[i].key,row=rows.find(x=>x.i===i);if(c.on[k])continue;
+    let r=(row?row.inp.value:SEC[i].repo).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'')||SEC[i].repo;if(!r.includes('/'))r=c.user+'/'+r;
+    if(!/^[\w.-]+\/[\w.-]+$/.test(r)){st[i].note='check the name';continue}
+    const q=await gh(c,'GET','/repos/'+r);
+    if(!q.ok){st[i].note='not found';continue}
+    const j=await q.json();if(!j.private){st[i].note='public, make it private';continue}
+    c.repos[k]=r;c.on[k]=true;st[i].note='';if(row)row.inp.value=r}
+}
+let connecting=false;
+$('connectB').onclick=async()=>{
+  const token=$('token').value.trim();if(!token){say('Paste the access token.');return}
+  if(connecting)return;connecting=true;say('Checking…');
+  const c={token,user:'',repos:{},on:{}};
   try{
-    const r=await gh(c,'GET','');
-    if(r.status===404||r.status===403){syncMsg('That repository was not found, or the token cannot see it.');return}
-    if(!r.ok){syncMsg('GitHub answered '+r.status+'. Try again.');return}
-    const j=await r.json();
-    if(!j.private){syncMsg('That repository is public. Make it private first, so nobody else can read your journal.');return}
-  }catch(e){syncMsg(e.fatal?'GitHub refused that token.':'Could not reach GitHub. Check the connection.');return}
-  cfg=c;LS.set('j.sync',cfg);tokenIn.value='';dirty=true;panelUi();syncMsg('Connected. Syncing…');sync();
-});
-$('#syncBtn').addEventListener('click',()=>sync());
-$('#disconnectBtn').addEventListener('click',()=>{
-  cfg=null;LS.del('j.sync');panelUi();
-  syncMsg('Disconnected. Entries stay on this device and in the repository.');
-});
+    const u=await gh(c,'GET','/user');if(!u.ok){say('GitHub answered '+u.status+'. Try again.');return}
+    c.user=(await u.json()).login;await check(c);
+  }catch(e){say(e.fatal?'GitHub refused that token.':'Could not reach GitHub. Check the connection.');return}
+  finally{connecting=false;panelUi()}
+  if(!TABS.some(i=>c.on[SEC[i].key])){const n=st[TABS[0]].note;say(ONE?(n==='not found'?'That repository was not found. Check that the token includes it, and that the name above is right.':'Not connected: '+n+'.'):'None of the repositories were found. Check that the token includes them, and that the names above are right.');return}
+  cfg=c;saveCfg();$('token').value='';await syncAll();told();
+};
+function told(){if(!cfg)return;const off=TABS.filter(i=>!isOn(i)).map(i=>SEC[i]);say(off.length?'Not connected: '+off.map(s=>s.name).join(', ')+'. Correct the name or add it to the token, then press sync now. Until then it stays on this device.':(ONE?'Connected. ':'All five are connected. ')+'Last synced '+fmtStamp(Date.now())+'.')}
+$('syncNow').onclick=async()=>{if(!cfg)return;const c=cfg;try{await check(c);saveCfg()}catch(e){say(e.message);return}await syncAll();told()};
+$('offB').onclick=()=>{cfg=null;LS.del(PRE+'sync');st.forEach(s=>{s.note='';clearTimeout(s.t)});report();say('Disconnected. Everything stays on this device and on GitHub.')};
 
-/* import the plain text that "copy all as text" produces */
-const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
-function parseText(t){
-  const lines=t.replace(/\r\n?/g,'\n').split('\n'),out=[];
-  const dayRe=/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{2})$/,timeRe=/^([01]\d|2[0-3]):([0-5]\d)$/;
-  let day=null,cur=null;
-  const end=()=>{if(cur){const text=cur.lines.join('\n').trim();if(text)out.push({day:cur.day,h:cur.h,m:cur.m,text})}cur=null};
-  lines.forEach((l,i)=>{
-    const s=l.trim(),blank=i===0||!lines[i-1].trim();
-    let m;
-    if(blank&&(m=s.match(dayRe))){end();day={y:2000+ +m[4],mo:M.indexOf(m[3]),d:+m[2]};return}
-    if(blank&&day&&(m=s.match(timeRe))){end();cur={day,h:+m[1],m:+m[2],lines:[]};return}
-    if(cur)cur.lines.push(l);
-  });
-  end();return out;
-}
-$('#importBtn').addEventListener('click',()=>{
-  const ta=$('#importText'),items=parseText(ta.value);
-  if(!items.length){setStatus('nothing to import');return}
-  const seen=new Map();let added=0;
-  for(const it of items){
-    const base=new Date(it.day.y,it.day.mo,it.day.d,it.h,it.m).getTime();
-    const n=seen.get(base)||0;seen.set(base,n+1);
-    const ts=base+n*1000,id='i'+hash(base+'|'+it.text);
-    if(entries.has(id)||dead[id])continue;
-    entries.set(id,{id,day:dayKey(ts),ts,text:it.text,u:Date.now()});added++;
-  }
-  ta.value='';autosize(ta);render();changed();
-  setStatus(added?'imported '+added:'already imported');
-});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cacheNow();LIVE.forEach(i=>{if(st[i].dirty)sync(i)})}else{compUi();syncAll();lookUps()}});
+addEventListener('pagehide',cacheNow);addEventListener('online',()=>{syncAll();lookUps()});
+setInterval(()=>{if(!document.hidden)syncAll()},60000);
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(sizeAll,150)});
 
-applyMode();render();syncComposerUi();panelUi();comp.focus({preventScroll:true});
-if(cfg)sync();
+/* an entry emptied just before the app was closed was meant to go */
+LIVE.forEach(i=>{const s=st[i];for(const[id,e]of[...s.items])if(!e[SEC[i].main].trim())del(i,id)});
+applyMode();loadDraft();draw();cacheNow();if(cfg)saveCfg();report();if(!cfg)say(ONE?'Connect once to keep this app synced between your devices. Until then, everything stays on this device.':'Connect once to bring in everything from Kn, Kt, Kg and Kq, and to keep it synced. Until then, everything stays on this device.');
+B.focus({preventScroll:true});syncAll();lookUps();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }

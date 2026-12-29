@@ -1,5 +1,6 @@
-// Keeps the journal working offline. Bump VERSION when any app file changes.
-const VERSION = 'kj-v4';
+// Keeps Kj working offline. Bump VERSION when any app file changes.
+// K, Kj, Kn, Kt, Kg and Kq share one github.io address, so each app only clears its own caches.
+const VERSION = 'kj-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
